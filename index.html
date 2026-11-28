@@ -2,871 +2,335 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aegos</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#090b12">
+<title>AEGOS — Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root {
-    --bg: #09090b;
-    --text: #ffffff;
-    --hint: #a1a1aa;
-    --accent: #8b5cf6;
-    --accent2: #06b6d4;
-    --card: rgba(255, 255, 255, 0.04);
-    --border: rgba(255, 255, 255, 0.08);
-    --gold: #fbbf24;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: var(--bg); color: var(--text); min-height: 100vh;
-    padding-bottom: calc(85px + env(safe-area-inset-bottom));
-    overflow-x: hidden;
-    background-image: radial-gradient(circle at 50% -20%, rgba(139, 92, 246, 0.15), transparent 50%);
-  }
-
-  /* Экран загрузки (Splash Screen) */
-  #splash-screen {
-    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: var(--bg); z-index: 1000;
-    display: flex; justify-content: center; align-items: center;
-    transition: opacity 0.5s ease, visibility 0.5s ease;
-  }
-  #splash-screen.hidden { opacity: 0; visibility: hidden; }
-  .splash-logo {
-    font-size: 48px; font-weight: 900; letter-spacing: -2px;
-    background: linear-gradient(90deg, #a855f7, #06b6d4);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    animation: pulseLogo 1.5s infinite alternate;
-  }
-  @keyframes pulseLogo { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.05); opacity: 1; } }
-
-  .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; position: sticky; top: 0; z-index: 50; background: rgba(9,9,11,0.8); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
-  .logo { font-size: 24px; font-weight: 900; letter-spacing: -1px; background: linear-gradient(90deg, #a855f7, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .balance { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 8px 16px; border-radius: 20px; font-weight: 700; font-size: 14px; border: 1px solid var(--border); transition: transform 0.1s; }
-  .balance:active { transform: scale(0.95); }
-
-  .live-feed { background: rgba(0,0,0,0.3); padding: 8px 0; overflow: hidden; white-space: nowrap; border-bottom: 1px solid var(--border); }
-  .live-feed-inner { display: inline-block; animation: scrollText 20s linear infinite; font-size: 12px; color: var(--hint); }
-  .live-feed-inner span { margin-right: 20px; }
-  .live-feed-inner b { color: var(--gold); }
-  @keyframes scrollText { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
-
-  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 80px; background: rgba(9,9,11,0.85); backdrop-filter: blur(20px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; padding-bottom: env(safe-area-inset-bottom); z-index: 100; }
-  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: var(--hint); transition: 0.3s; flex: 1; cursor: pointer; font-weight: 600; }
-  .nav-item.active { color: var(--accent2); transform: translateY(-2px); }
-  .nav-icon { font-size: 22px; }
-
-  .screen { display: none; animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-  .screen.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
-
-  /* Главная */
-  .hero-banner { margin: 20px; padding: 30px 20px; border-radius: 24px; background: linear-gradient(135deg, #4c1d95, #be185d); text-align: center; position: relative; overflow: hidden; }
-  .hero-banner h1 { margin: 0; font-size: 28px; font-weight: 900; color: #fff; z-index: 2; position: relative; }
-  .hero-banner p { margin: 10px 0 20px 0; font-size: 14px; color: rgba(255,255,255,0.8); z-index: 2; position: relative; }
-  .hero-banner .btn { background: #fff; color: #000; padding: 12px 24px; border-radius: 20px; font-weight: 800; font-size: 16px; display: inline-block; z-index: 2; position: relative; cursor: pointer; }
-
-  .games-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 20px; }
-  .game-card { background: var(--card); border-radius: 24px; overflow: hidden; position: relative; height: 160px; cursor: pointer; border: 1px solid var(--border); transition: transform 0.2s; }
-  .game-card:active { transform: scale(0.95); }
-  .game-card .bg-img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: flex; justify-content: center; align-items: center; font-size: 70px; }
-  .game-card .content { position: absolute; bottom: 0; left: 0; width: 100%; padding: 15px; background: linear-gradient(to top, rgba(0,0,0,0.95), transparent); z-index: 2; }
-  .game-card h3 { margin: 0; font-size: 16px; font-weight: 800; }
-
-  .promo-banner { margin: 15px 20px; padding: 20px; border-radius: 24px; background: linear-gradient(135deg, #4c1d95, #be185d); position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; height: 120px; }
-  .promo-banner h2 { margin: 0; font-size: 22px; font-weight: 900; color: #fff; z-index: 2; }
-  .promo-banner p { margin: 5px 0 0 0; font-size: 14px; color: rgba(255,255,255,0.8); z-index: 2; }
-  .promo-banner .promo-btn { background: #fff; color: #000; padding: 8px 15px; border-radius: 15px; font-weight: 800; font-size: 14px; display: inline-block; margin-top: 10px; width: fit-content; z-index: 2; cursor: pointer; }
-
-  .cases-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; padding: 0 20px; }
-  .case-item { background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 12px; text-align: center; cursor: pointer; position: relative; overflow: hidden; transition: transform 0.2s; }
-  .case-item:active { transform: scale(0.95); }
-  .case-item .img-container { width: 100%; height: 110px; display: flex; justify-content: center; align-items: center; margin-bottom: 10px; font-size: 70px; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.5)); }
-  .case-item h4 { margin: 0 0 10px 0; font-size: 14px; font-weight: 700; color: #fff; }
-  .case-price { display: inline-flex; justify-content: center; align-items: center; gap: 5px; font-weight: 800; color: #fff; background: var(--accent); padding: 8px 15px; border-radius: 15px; width: 100%; font-size: 14px; }
-
-  .inside-case-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 20px 20px; }
-  .inside-item { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 5px; text-align: center; display: flex; flex-direction: column; align-items: center; }
-  .inside-item .icon { font-size: 45px; margin-bottom: 8px; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5)); }
-  .inside-item .name { font-size: 11px; color: var(--hint); margin-bottom: 5px; line-height: 1.2; }
-  .inside-item .price { font-size: 13px; font-weight: 800; color: var(--gold); }
-
-  .game-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 150; padding: 20px; padding-bottom: 80px; overflow-y: auto; }
-  .game-screen.active { display: block; animation: slideIn 0.3s ease; }
-  @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
-  .game-header { display: flex; align-items: center; gap: 15px; margin-bottom: 30px; }
-  .back-btn { font-size: 24px; cursor: pointer; color: var(--text); background: var(--card); width: 44px; height: 44px; border-radius: 50%; display: flex; justify-content: center; align-items: center; border: 1px solid var(--border); }
-  .game-title { font-size: 22px; font-weight: 800; margin: 0; }
-
-  .glass-btn { background: var(--card); border: 1px solid var(--border); border-radius: 18px; color: #fff; font-weight: 700; cursor: pointer; transition: transform 0.1s; display: flex; justify-content: center; align-items: center; padding: 18px; width: 100%; margin-bottom: 12px; font-size: 16px; }
-  .glass-btn:active { transform: scale(0.95); }
-  .primary-btn { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
-
-  .result-text { text-align: center; font-size: 22px; font-weight: 800; margin-top: 20px; min-height: 30px; }
-
-  .deposit-methods { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
-  .deposit-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; display: flex; align-items: center; gap: 15px; cursor: pointer; }
-  .deposit-card:active { transform: scale(0.98); }
-  .deposit-icon { width: 50px; height: 50px; border-radius: 15px; display: flex; justify-content: center; align-items: center; font-size: 24px; }
-  .deposit-info h4 { margin: 0 0 5px 0; font-size: 16px; }
-  .deposit-info p { margin: 0; font-size: 12px; color: var(--hint); }
-
-  .numpad-overlay { position: fixed; bottom: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 300; display: none; flex-direction: column; justify-content: flex-end; backdrop-filter: blur(5px); }
-  .numpad-overlay.active { display: flex; }
-  .numpad { background: #111; width: 100%; border-radius: 24px 24px 0 0; padding: 20px; padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; animation: slideUp 0.3s ease; }
-  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-  .num-btn { background: #222; color: #fff; border-radius: 16px; padding: 22px; font-size: 24px; font-weight: 700; text-align: center; cursor: pointer; border: 1px solid #333; transition: background 0.1s; }
-  .num-btn:active { background: #444; }
-  .num-btn.confirm { background: var(--accent); color: #fff; border: none; grid-column: span 2; }
-  .numpad-display { grid-column: span 3; background: #000; color: #fff; border-radius: 16px; padding: 20px; text-align: right; font-size: 36px; font-weight: 800; margin-bottom: 10px; min-height: 80px; border: 1px solid var(--border); }
-
-  .wheel-container { position: relative; width: 280px; height: 280px; margin: 20px auto; }
-  .wheel { width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(#ef4444 0deg 120deg, #10b981 120deg 240deg, #8b5cf6 240deg 360deg); border: 8px solid #222; box-shadow: 0 0 30px rgba(0,0,0,0.8); transition: transform 4s cubic-bezier(0.17, 0.67, 0.1, 1); position: relative; }
-  .wheel::after { content: ''; position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; background: #111; border-radius: 50%; transform: translate(-50%, -50%); border: 4px solid #444; z-index: 2; }
-  .pointer { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 25px solid #fff; z-index: 10; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.5)); }
-
-  .plinko-board { position: relative; width: 100%; height: 300px; background: var(--card); border-radius: 20px; overflow: hidden; margin-bottom: 20px; border: 1px solid var(--border); }
-  .plinko-peg { position: absolute; width: 8px; height: 8px; background: #555; border-radius: 50%; }
-  .plinko-ball { position: absolute; width: 20px; height: 20px; background: var(--gold); border-radius: 50%; z-index: 10; transition: top 0.1s linear, left 0.1s linear; box-shadow: 0 0 10px var(--gold); }
-  .plinko-slot { position: absolute; bottom: 0; height: 30px; display: flex; justify-content: center; align-items: center; font-size: 10px; font-weight: 800; color: #fff; border-right: 1px solid #000; }
-
-  .profile-header { display: flex; flex-direction: column; align-items: center; padding: 30px 20px; background: linear-gradient(to bottom, rgba(139, 92, 246, 0.2), transparent); }
-  .profile-avatar { width: 100px; height: 100px; border-radius: 50%; border: 3px solid var(--accent); object-fit: cover; margin-bottom: 15px; background: #222; }
-  .profile-name { font-size: 24px; font-weight: 800; margin: 0; }
-  .profile-username { font-size: 14px; color: var(--hint); margin: 5px 0 0 0; }
-  .gifts-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 20px; }
-  .gift-item { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-  .gift-item .icon { font-size: 30px; }
-  .gift-item .name { font-size: 10px; color: var(--hint); }
+:root {
+  --bg:#090b12;
+  --panel:#121622;
+  --panel2:#191f2e;
+  --gold:#f4c45e;
+  --text:#f5f6fa;
+  --muted:#858da1;
+  --green:#36d69a;
+  --red:#ff647c;
+  --border:rgba(255,255,255,.07);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  padding-bottom:85px;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+header{
+  padding:20px 18px 12px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.logo{font-size:23px;font-weight:900;letter-spacing:3px}
+.logo span{color:var(--gold)}
+.profile{
+  width:40px;height:40px;border-radius:14px;
+  background:var(--panel2);display:grid;place-items:center;
+}
+.balance-card{
+  margin:12px 16px;
+  padding:22px;
+  border-radius:22px;
+  background:linear-gradient(130deg,#252b3b,#141925);
+  border:1px solid var(--border);
+}
+.small{color:var(--muted);font-size:12px}
+.balance{font-size:32px;font-weight:900;margin:9px 0 18px}
+.gold{color:var(--gold)}
+.actions{display:flex;gap:10px}
+.btn{
+  border:0;border-radius:12px;padding:13px 15px;
+  font-weight:800;flex:1;
+}
+.primary{background:var(--gold);color:#17120a}
+.secondary{background:#30384b;color:white}
+.section{padding:15px 16px}
+.section-title{
+  font-size:18px;font-weight:800;margin-bottom:14px;
+}
+.games{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:11px;
+}
+.game{
+  min-height:112px;background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:17px;padding:15px;
+  text-align:left;color:white;
+}
+.game .emoji{font-size:27px;display:block;margin-bottom:12px}
+.game strong{font-size:14px}
+.game small{display:block;margin-top:5px}
+.page{display:none}
+.page.active{display:block}
+.panel{
+  background:var(--panel);border:1px solid var(--border);
+  padding:18px;border-radius:18px;margin-bottom:12px;
+}
+.field{
+  width:100%;background:#090e18;color:white;
+  border:1px solid var(--border);border-radius:12px;
+  padding:14px;margin:10px 0;
+}
+.game-display{
+  min-height:150px;display:grid;place-items:center;
+  font-size:45px;text-align:center;
+}
+.result{font-size:17px;font-weight:bold;margin-top:12px}
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:#101521;border-top:1px solid var(--border);
+  display:flex;justify-content:space-around;
+  padding:12px 5px calc(12px + env(safe-area-inset-bottom));
+  z-index:10;
+}
+.nav-item{
+  background:none;border:0;color:var(--muted);
+  font-size:11px;display:flex;flex-direction:column;
+  align-items:center;gap:5px;
+}
+.nav-item span{font-size:20px}
+.nav-item.active{color:var(--gold)}
+.notice{font-size:11px;color:var(--muted);line-height:1.5}
+.case-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.case{background:var(--panel);padding:17px;border-radius:16px;text-align:center}
+.hidden{display:none!important}
 </style>
 </head>
 <body>
 
-<!-- Экран загрузки -->
-<div id="splash-screen">
-  <div class="splash-logo">Aegos</div>
-</div>
+<header>
+  <div class="logo">AEG<span>OS</span></div>
+  <div class="profile">👤</div>
+</header>
 
-<div class="top-bar">
-  <div class="logo">Aegos</div>
-  <div class="balance" onclick="switchTab('screen-deposit', document.querySelectorAll('.nav-item')[4])">
-    <span style="color: var(--gold);">₽</span> <span id="headerBalance">0</span>
-  </div>
-</div>
-
-<!-- LIVE ЛЕНТА -->
-<div class="live-feed">
-  <div class="live-feed-inner" id="liveFeed">
-    <span>Игрок @user123 выиграл <b>+500 ₽</b> в Рулетке</span>
-    <span>Игрок @alex777 выиграл <b>+1200 ₽</b> в Кейсах</span>
-    <span>Игрок @mike99 выиграл <b>+3000 ₽</b> в Минах</span>
-  </div>
-</div>
-
-<!-- ГЛАВНАЯ -->
-<div id="screen-main" class="screen active">
-  <div class="hero-banner">
-    <h1>Добро пожаловать!</h1>
-    <p>Играй и зарабатывай настоящие деньги</p>
-    <div class="btn" onclick="switchTab('screen-home', document.querySelectorAll('.nav-item')[1])">Начать играть</div>
-  </div>
-</div>
-
-<!-- ПРОФИЛЬ -->
-<div id="screen-profile" class="screen">
-  <div class="profile-header">
-    <img id="profileAvatar" class="profile-avatar" src="https://t.me/i/userpic/320/default.svg" alt="avatar">
-    <h2 id="profileName" class="profile-name">Загрузка...</h2>
-    <p id="profileUsername" class="profile-username">@username</p>
-  </div>
-  
-  <div style="padding: 0 20px;">
-    <h3>Мои подарки (макс. 12)</h3>
-  </div>
-  <div class="gifts-grid" id="giftsGrid">
-    <!-- Заполняется через JS -->
-  </div>
-</div>
-
-<!-- ИГРЫ -->
-<div id="screen-home" class="screen">
-  <div class="games-grid">
-    <div class="game-card" onclick="openGame('roulette')">
-      <div class="bg-img" style="background: linear-gradient(135deg, #7c3aed, #a855f7);">🎯</div>
-      <div class="content"><h3>Рулетка</h3></div>
-    </div>
-    <div class="game-card" onclick="openGame('mines')">
-      <div class="bg-img" style="background: linear-gradient(135deg, #1e1b4b, #312e81);">💣</div>
-      <div class="content"><h3>Мины</h3></div>
-    </div>
-    <div class="game-card" onclick="openGame('cups')">
-      <div class="bg-img" style="background: linear-gradient(135deg, #831843, #db2777);">🥤</div>
-      <div class="content"><h3>Стаканчики</h3></div>
-    </div>
-    <div class="game-card" onclick="openGame('plinko')">
-      <div class="bg-img" style="background: linear-gradient(135deg, #0ea5e9, #3b82f6);">🔻</div>
-      <div class="content"><h3>Plinko</h3></div>
-    </div>
-    <div class="game-card" onclick="openGame('dice')">
-      <div class="bg-img" style="background: linear-gradient(135deg, #f59e0b, #ef4444);">🎲</div>
-      <div class="content"><h3>Кости</h3></div>
-    </div>
-    <div class="game-card" onclick="openGame('slots')">
-      <div class="bg-img" style="background: linear-gradient(135deg, #ec4899, #8b5cf6);">🎰</div>
-      <div class="content"><h3>Слоты</h3></div>
-    </div>
-    <div class="game-card" onclick="openGame('wheel')">
-      <div class="bg-img" style="background: linear-gradient(135deg, #10b981, #06b6d4);">🎡</div>
-      <div class="content"><h3>Колесо</h3></div>
-    </div>
-    <div class="game-card" onclick="openGame('keno')">
-      <div class="bg-img" style="background: linear-gradient(135deg, #6366f1, #a855f7);">🔢</div>
-      <div class="content"><h3>Кено</h3></div>
-    </div>
-    <div class="game-card" onclick="openGame('guess')">
-      <div class="bg-img" style="background: linear-gradient(135deg, #eab308, #f97316);">❓</div>
-      <div class="content"><h3>Угадай число</h3></div>
-    </div>
-    <div class="game-card" onclick="openGame('coin')">
-      <div class="bg-img" style="background: linear-gradient(135deg, #a855f7, #ec4899);">🪙</div>
-      <div class="content"><h3>Монетка</h3></div>
+<main>
+<section id="home" class="page active">
+  <div class="balance-card">
+    <div class="small">ТВОЙ ДЕМО-БАЛАНС</div>
+    <div class="balance"><span id="balance">1000</span> <span class="gold">₽</span></div>
+    <div class="actions">
+      <button class="btn primary" onclick="navigate('deposit')">Пополнить</button>
+      <button class="btn secondary" onclick="navigate('bonus')">Бонус</button>
     </div>
   </div>
-</div>
 
-<!-- КЕЙСЫ -->
-<div id="screen-cases" class="screen">
-  <div class="promo-banner">
-    <h2>Подарок за пополнение</h2>
-    <p>Открой свой первый кейс</p>
-    <div class="promo-btn" onclick="switchTab('screen-deposit', document.querySelectorAll('.nav-item')[4])">Пополнить</div>
-  </div>
-  <div class="cases-grid">
-    <div class="case-item" onclick="openCase('vice', 'Вайс-Сити', 80, ['🐸', '💎', '👑', '🎸', '🚗', '🌴', '💵', '🌇', '🍹'])">
-      <div class="img-container" style="background: linear-gradient(135deg, rgba(76,29,149,0.5), rgba(190,24,93,0.5)); border-radius: 20px;">🚗</div>
-      <h4>Вайс-Сити</h4>
-      <div class="case-price">₽ 80</div>
-    </div>
-    <div class="case-item" onclick="openCase('snoop', 'Snoop Dogg', 230, ['🐶', '🕶️', '🧢', '💎', '🎤', '🚬', '💵', '🎧', '🦴'])">
-      <div class="img-container" style="background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(59,130,246,0.2)); border-radius: 20px;">🐶</div>
-      <h4>Snoop Dogg</h4>
-      <div class="case-price">₽ 230</div>
-    </div>
-    <div class="case-item" onclick="openCase('heart', 'Сердце', 460, ['❤️', '💖', '💘', '🌹', '💍', '💌', '🎀', '🧸', '🍫'])">
-      <div class="img-container" style="background: linear-gradient(135deg, rgba(239,68,68,0.2), rgba(236,72,153,0.2)); border-radius: 20px;">❤️</div>
-      <h4>Сердце</h4>
-      <div class="case-price">₽ 460</div>
-    </div>
-    <div class="case-item" onclick="openCase('money', 'Денежный', 190, ['💰', '💎', '💵', '🏦', '👑', '🤑', '💸', '🏆', '💳'])">
-      <div class="img-container" style="background: linear-gradient(135deg, rgba(245,158,11,0.2), rgba(234,179,8,0.2)); border-radius: 20px;">💰</div>
-      <h4>Денежный</h4>
-      <div class="case-price">₽ 190</div>
+  <div class="section">
+    <div class="section-title">Популярные игры</div>
+    <div class="games">
+      <button class="game" onclick="openGame('roulette')"><span class="emoji">🎡</span><strong>Рулетка</strong><small>Испытай удачу</small></button>
+      <button class="game" onclick="openGame('mines')"><span class="emoji">💣</span><strong>Мины</strong><small>Найди безопасные клетки</small></button>
+      <button class="game" onclick="openGame('plinko')"><span class="emoji">🔵</span><strong>Plinko</strong><small>Путь шарика</small></button>
+      <button class="game" onclick="openGame('dice')"><span class="emoji">🎲</span><strong>Кости</strong><small>Брось кубик</small></button>
+      <button class="game" onclick="openGame('slots')"><span class="emoji">🎰</span><strong>Слоты</strong><small>Крути барабаны</small></button>
+      <button class="game" onclick="openGame('coin')"><span class="emoji">🪙</span><strong>Монетка</strong><small>Орёл или решка</small></button>
     </div>
   </div>
-</div>
+</section>
 
-<!-- БОНУСЫ -->
-<div id="screen-bonus" class="screen">
-  <div style="padding: 20px;">
-    <h2 style="margin-bottom: 20px;">Бонусы и Промокоды</h2>
-    <div class="glass-btn primary-btn" style="padding: 25px; flex-direction: column; margin-bottom: 15px;" onclick="claimBonus()">
-      <div style="font-size: 40px; margin-bottom: 10px;">🎁</div>
-      <div style="font-size: 18px;">Ежедневный бонус</div>
-      <div style="font-size: 14px; font-weight: normal; opacity: 0.8; margin-top: 5px;">Забрать +10 ₽</div>
-    </div>
-    
-    <div style="margin-top: 20px;">
-      <h3>Ввести промокод</h3>
-      <input type="text" id="promoInput" placeholder="Введите код" style="width: 100%; padding: 15px; border-radius: 15px; border: 1px solid var(--border); background: var(--card); color: #fff; margin-bottom: 10px; outline: none;">
-      <button class="glass-btn primary-btn" onclick="activatePromo()">Активировать</button>
+<section id="game" class="page">
+  <div class="section">
+    <button class="btn secondary" onclick="navigate('home')">← Назад</button>
+    <h2 id="gameTitle">Игра</h2>
+    <div class="panel">
+      <div class="small">ДЕМО-СТАВКА</div>
+      <input id="bet" class="field" type="number" min="1" max="1000" value="10">
+      <div id="gameDisplay" class="game-display">🎮</div>
+      <div id="gameResult" class="result"></div>
+      <button id="playButton" class="btn primary" style="width:100%;margin-top:15px" onclick="play()">Играть</button>
     </div>
   </div>
-</div>
+</section>
 
-<!-- ПОПОЛНЕНИЕ -->
-<div id="screen-deposit" class="screen">
-  <div class="game-header" style="padding: 20px;"><h2 class="game-title">Пополнение</h2></div>
-  <div class="deposit-methods">
-    <div class="deposit-card" onclick="showSBP()">
-      <div class="deposit-icon" style="background: rgba(16,185,129,0.2); color: #10b981;">₽</div>
-      <div class="deposit-info"><h4>СБП (Рубли)</h4><p>Перевод на карту</p></div>
-    </div>
-    <div class="deposit-card" onclick="showCrypto()">
-      <div class="deposit-icon" style="background: rgba(245,158,11,0.2); color: #f59e0b;">₿</div>
-      <div class="deposit-info"><h4>Криптовалюта</h4><p>USDT, TON, BTC</p></div>
-    </div>
-    <div class="deposit-card" onclick="showStars()">
-      <div class="deposit-icon" style="background: rgba(59,130,246,0.2); color: #3b82f6;">⭐</div>
-      <div class="deposit-info"><h4>Telegram Stars</h4><p>Мгновенное зачисление</p></div>
+<section id="deposit" class="page">
+  <div class="section">
+    <h2>Пополнение</h2>
+    <div class="panel">
+      <p>Выбери сумму для демонстрационного пополнения</p>
+      <input id="depositAmount" class="field" type="number" min="1" value="100">
+      <button class="btn primary" style="width:100%" onclick="demoDeposit()">Добавить демо-баланс</button>
+      <p class="notice">Это тестовая функция. Реальные платежи не принимаются и не подтверждаются.</p>
     </div>
   </div>
-</div>
+</section>
 
-<!-- ВНУТРИ КЕЙСА -->
-<div id="screen-inside-case" class="screen">
-  <div class="game-header" style="padding: 20px;"><div class="back-btn" onclick="switchTab('screen-cases', document.querySelectorAll('.nav-item')[2])">←</div><h2 class="game-title" id="caseTitle">Кейс</h2></div>
-  <div class="inside-case-grid" id="insideCaseGrid"></div>
-  <button class="glass-btn primary-btn" style="margin: 0 20px;" id="openCaseBtn" onclick="startCaseOpening()">Открыть кейс</button>
-</div>
-
-<!-- ИГРОВЫЕ ЭКРАНЫ -->
-<div id="game-roulette" class="game-screen">
-  <div class="game-header"><div class="back-btn" onclick="closeGame()">←</div><h2 class="game-title">Рулетка</h2></div>
-  <div class="wheel-container"><div class="pointer"></div><div class="wheel" id="rouletteWheel"></div></div>
-  <div class="glass-btn" onclick="openNumpad('betRoulette')">Ставка: <span id="displayBetRoulette">10</span> ₽</div>
-  <button class="glass-btn primary-btn" onclick="spinRoulette()">Крутить</button>
-  <div class="result-text" id="resRoulette"></div>
-</div>
-
-<div id="game-mines" class="game-screen">
-  <div class="game-header"><div class="back-btn" onclick="closeGame()">←</div><h2 class="game-title">Мины</h2></div>
-  <div class="mines-grid" id="minesGrid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 15px 20px;"></div>
-  <div class="glass-btn" style="margin: 0 20px;" onclick="openNumpad('betMines')">Ставка: <span id="displayBetMines">10</span> ₽</div>
-  <button class="glass-btn primary-btn" style="margin: 0 20px;" onclick="startMines()" id="btnStartMines">Начать</button>
-  <button class="glass-btn" style="display: none; margin: 0 20px;" onclick="cashoutMines()" id="btnCashoutMines">Забрать</button>
-  <div class="result-text" id="resMines"></div>
-</div>
-
-<div id="game-cups" class="game-screen">
-  <div class="game-header"><div class="back-btn" onclick="closeGame()">←</div><h2 class="game-title">Стаканчики</h2></div>
-  <div class="cups-container" id="cupsContainer" style="display:flex; justify-content:space-around; margin:40px 0;">
-    <div class="cup" onclick="pickCup(0)" style="font-size:60px; cursor:pointer;">🥤</div>
-    <div class="cup" onclick="pickCup(1)" style="font-size:60px; cursor:pointer;">🥤</div>
-    <div class="cup" onclick="pickCup(2)" style="font-size:60px; cursor:pointer;">🥤</div>
+<section id="bonus" class="page">
+  <div class="section">
+    <h2>Бонусы</h2>
+    <div class="panel">
+      <h3>🎁 Ежедневный бонус</h3>
+      <p class="small">Получай демонстрационные бонусы.</p>
+      <button class="btn primary" style="width:100%" onclick="dailyBonus()">Получить 50 ₽</button>
+    </div>
+    <div class="panel">
+      <h3>Промокод</h3>
+      <input id="promo" class="field" placeholder="Введи промокод">
+      <button class="btn secondary" style="width:100%" onclick="usePromo()">Активировать</button>
+    </div>
   </div>
-  <div class="glass-btn" style="margin: 0 20px;" onclick="openNumpad('betCups')">Ставка: <span id="displayBetCups">10</span> ₽</div>
-  <button class="glass-btn primary-btn" style="margin: 0 20px;" onclick="startCups()">Перемешать</button>
-  <div class="result-text" id="resCups"></div>
-</div>
+</section>
 
-<div id="game-plinko" class="game-screen">
-  <div class="game-header"><div class="back-btn" onclick="closeGame()">←</div><h2 class="game-title">Plinko</h2></div>
-  <div class="plinko-board" id="plinkoBoard">
-    <!-- Колышки и слоты генерируются через JS -->
+<section id="cases" class="page">
+  <div class="section">
+    <h2>Кейсы</h2>
+    <div class="case-grid">
+      <div class="case">📦<h3>Стартовый</h3><p>Бесплатно</p><button class="btn primary" onclick="openCase()">Открыть</button></div>
+      <div class="case">💎<h3>Премиум</h3><p>Демо: 100 ₽</p><button class="btn secondary" onclick="openCase(100)">Открыть</button></div>
+    </div>
+    <p class="notice">Награды случайные и имеют только демонстрационную ценность.</p>
   </div>
-  <div class="glass-btn" onclick="openNumpad('betPlinko')">Ставка: <span id="displayBetPlinko">10</span> ₽</div>
-  <button class="glass-btn primary-btn" onclick="playPlinko()">Бросить</button>
-  <div class="result-text" id="resPlinko"></div>
-</div>
+</section>
 
-<div id="game-dice" class="game-screen">
-  <div class="game-header"><div class="back-btn" onclick="closeGame()">←</div><h2 class="game-title">Кости</h2></div>
-  <div style="text-align:center; font-size:80px; margin:20px 0;">🎲 🎲</div>
-  <div class="glass-btn" onclick="openNumpad('betDice')">Ставка: <span id="displayBetDice">10</span> ₽</div>
-  <div style="display:flex; gap:10px; padding:0 20px;">
-    <button class="glass-btn primary-btn" style="flex:1;" onclick="playDice('less')">Меньше 7</button>
-    <button class="glass-btn primary-btn" style="flex:1;" onclick="playDice('more')">Больше 7</button>
+<section id="history" class="page">
+  <div class="section">
+    <h2>История</h2>
+    <div class="panel" id="historyList">Операций пока нет.</div>
   </div>
-  <div class="result-text" id="resDice"></div>
-</div>
+</section>
+</main>
 
-<div id="game-slots" class="game-screen">
-  <div class="game-header"><div class="back-btn" onclick="closeGame()">←</div><h2 class="game-title">Слоты</h2></div>
-  <div style="display:flex; justify-content:center; gap:10px; margin:30px 0; font-size:60px;" id="slotsDisplay">
-    <div>🍒</div><div>🍋</div><div>⭐</div>
-  </div>
-  <div class="glass-btn" onclick="openNumpad('betSlots')">Ставка: <span id="displayBetSlots">10</span> ₽</div>
-  <button class="glass-btn primary-btn" onclick="playSlots()">Крутить</button>
-  <div class="result-text" id="resSlots"></div>
-</div>
-
-<div id="game-wheel" class="game-screen">
-  <div class="game-header"><div class="back-btn" onclick="closeGame()">←</div><h2 class="game-title">Колесо Фортуны</h2></div>
-  <div class="wheel-container">
-    <div class="pointer"></div>
-    <div class="wheel" id="fortuneWheel"></div>
-  </div>
-  <div class="glass-btn" onclick="openNumpad('betWheel')">Ставка: <span id="displayBetWheel">10</span> ₽</div>
-  <button class="glass-btn primary-btn" onclick="spinWheel()">Крутить</button>
-  <div class="result-text" id="resWheel"></div>
-</div>
-
-<div id="game-keno" class="game-screen">
-  <div class="game-header"><div class="back-btn" onclick="closeGame()">←</div><h2 class="game-title">Кено</h2></div>
-  <p style="text-align:center; color:var(--hint); padding: 0 20px;">Выбери 3 числа от 1 до 10</p>
-  <div id="kenoGrid" style="display:grid; grid-template-columns: repeat(5, 1fr); gap:8px; margin:20px;"></div>
-  <div class="glass-btn" onclick="openNumpad('betKeno')">Ставка: <span id="displayBetKeno">10</span> ₽</div>
-  <button class="glass-btn primary-btn" onclick="playKeno()">Играть</button>
-  <div class="result-text" id="resKeno"></div>
-</div>
-
-<div id="game-guess" class="game-screen">
-  <div class="game-header"><div class="back-btn" onclick="closeGame()">←</div><h2 class="game-title">Угадай число</h2></div>
-  <div style="text-align:center; font-size:60px; margin:20px 0;">🔢</div>
-  <div class="glass-btn" onclick="openNumpad('betGuess')">Ставка: <span id="displayBetGuess">10</span> ₽</div>
-  <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:center; margin-bottom:10px; padding: 0 10px;">
-    <button class="glass-btn" style="width:30px; padding:10px;" onclick="playGuess(1)">1</button>
-    <button class="glass-btn" style="width:30px; padding:10px;" onclick="playGuess(2)">2</button>
-    <button class="glass-btn" style="width:30px; padding:10px;" onclick="playGuess(3)">3</button>
-    <button class="glass-btn" style="width:30px; padding:10px;" onclick="playGuess(4)">4</button>
-    <button class="glass-btn" style="width:30px; padding:10px;" onclick="playGuess(5)">5</button>
-    <button class="glass-btn" style="width:30px; padding:10px;" onclick="playGuess(6)">6</button>
-    <button class="glass-btn" style="width:30px; padding:10px;" onclick="playGuess(7)">7</button>
-    <button class="glass-btn" style="width:30px; padding:10px;" onclick="playGuess(8)">8</button>
-    <button class="glass-btn" style="width:30px; padding:10px;" onclick="playGuess(9)">9</button>
-    <button class="glass-btn" style="width:30px; padding:10px;" onclick="playGuess(10)">10</button>
-  </div>
-  <div class="result-text" id="resGuess"></div>
-</div>
-
-<div id="game-coin" class="game-screen">
-  <div class="game-header"><div class="back-btn" onclick="closeGame()">←</div><h2 class="game-title">Монетка</h2></div>
-  <div style="text-align:center; font-size:80px; margin:30px 0;" id="coinDisplay">🪙</div>
-  <div class="glass-btn" onclick="openNumpad('betCoin')">Ставка: <span id="displayBetCoin">10</span> ₽</div>
-  <div style="display:flex; gap:10px; padding:0 20px;">
-    <button class="glass-btn primary-btn" style="flex:1;" onclick="playCoin('heads')">Орёл</button>
-    <button class="glass-btn primary-btn" style="flex:1;" onclick="playCoin('tails')">Решка</button>
-  </div>
-  <div class="result-text" id="resCoin"></div>
-</div>
-
-<div class="numpad-overlay" id="numpadOverlay" onclick="closeNumpad(event)">
-  <div class="numpad" onclick="event.stopPropagation()">
-    <div class="numpad-display" id="numpadDisplay">0</div>
-    <div class="num-btn" onclick="numPress('1')">1</div>
-    <div class="num-btn" onclick="numPress('2')">2</div>
-    <div class="num-btn" onclick="numPress('3')">3</div>
-    <div class="num-btn" onclick="numPress('4')">4</div>
-    <div class="num-btn" onclick="numPress('5')">5</div>
-    <div class="num-btn" onclick="numPress('6')">6</div>
-    <div class="num-btn" onclick="numPress('7')">7</div>
-    <div class="num-btn" onclick="numPress('8')">8</div>
-    <div class="num-btn" onclick="numPress('9')">9</div>
-    <div class="num-btn" onclick="numPress('0')">0</div>
-    <div class="num-btn" onclick="numPress('del')" style="color: #ef4444;">⌫</div>
-    <div class="num-btn confirm" onclick="confirmNumpad()">ОК</div>
-  </div>
-</div>
-
-<!-- НИЖНЕЕ МЕНЮ (5 вкладок) -->
-<div class="bottom-nav">
-  <div class="nav-item active" onclick="switchTab('screen-main', this)"><div class="nav-icon">🏠</div>Главная</div>
-  <div class="nav-item" onclick="switchTab('screen-home', this)"><div class="nav-icon">🎮</div>Игры</div>
-  <div class="nav-item" onclick="switchTab('screen-cases', this)"><div class="nav-icon">🎁</div>Кейсы</div>
-  <div class="nav-item" onclick="switchTab('screen-bonus', this)"><div class="nav-icon">💰</div>Бонусы</div>
-  <div class="nav-item" onclick="switchTab('screen-profile', this)"><div class="nav-icon">👤</div>Профиль</div>
-</div>
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="navigate('home',this)"><span>⌂</span>Главная</button>
+  <button class="nav-item" onclick="navigate('cases',this)"><span>📦</span>Кейсы</button>
+  <button class="nav-item" onclick="navigate('bonus',this)"><span>🎁</span>Бонусы</button>
+  <button class="nav-item" onclick="navigate('history',this)"><span>📜</span>История</button>
+</nav>
 
 <script>
-const tg = window.Telegram.WebApp;
-tg.ready(); tg.expand(); tg.setHeaderColor('#09090b');
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
 
-const u = tg.initDataUnsafe?.user || { id: 0, first_name: "Пользователь", last_name: "", username: "user", photo_url: "" };
-let db = JSON.parse(localStorage.getItem('aegos_db')) || {};
-if (!db[u.id]) db[u.id] = { balance: 0, bonusClaimed: false, promoCodes: [], gifts: [] };
+let balance = Number(localStorage.getItem('aegos_demo_balance')) || 1000;
+let history = JSON.parse(localStorage.getItem('aegos_demo_history') || '[]');
+let currentGame = 'roulette';
+let bonusClaimed = localStorage.getItem('aegos_bonus_claimed') === new Date().toDateString();
 
-document.getElementById('headerBalance').innerText = db[u.id].balance;
-document.getElementById('profileName').innerText = u.first_name + (u.last_name ? ' ' + u.last_name : '');
-document.getElementById('profileUsername').innerText = u.username ? '@' + u.username : 'без юзернейма';
-if (u.photo_url) {
-  document.getElementById('profileAvatar').src = u.photo_url;
+function save(){
+  localStorage.setItem('aegos_demo_balance',balance);
+  localStorage.setItem('aegos_demo_history',JSON.stringify(history));
+  document.getElementById('balance').textContent=balance.toFixed(2);
+  renderHistory();
 }
-
-// Загрузка экрана
-window.addEventListener('load', () => {
-  setTimeout(() => {
-    document.getElementById('splash-screen').classList.add('hidden');
-  }, 2000);
-});
-
-// Подарки
-function renderGifts() {
-  const grid = document.getElementById('giftsGrid');
-  grid.innerHTML = '';
-  const giftPool = ['🧸', '❤️', '🎁', '🎂', '💎', '🚗', '👑', '🍾'];
-  
-  // Если подарков нет, сгенерируем пару для визуала (потом уберешь)
-  if (db[u.id].gifts.length === 0) {
-    db[u.id].gifts = ['🧸', '💎', '❤️'];
-    localStorage.setItem('aegos_db', JSON.stringify(db));
+function log(message){
+  history.unshift({message,time:new Date().toLocaleTimeString('ru-RU')});
+  history=history.slice(0,30);
+  save();
+}
+function navigate(id,button){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  button?.classList.add('active');
+}
+function openGame(game){
+  currentGame=game;
+  const names={roulette:'🎡 Рулетка',mines:'💣 Мины',plinko:'🔵 Plinko',dice:'🎲 Кости',slots:'🎰 Слоты',coin:'🪙 Монетка'};
+  document.getElementById('gameTitle').textContent=names[game];
+  document.getElementById('gameDisplay').textContent='🎮';
+  document.getElementById('gameResult').textContent='';
+  document.getElementById('playButton').disabled=false;
+  navigate('game');
+}
+function play(){
+  const bet=Number(document.getElementById('bet').value);
+  if(!Number.isFinite(bet)||bet<=0||bet>balance){
+    alert('Проверь сумму демо-ставки');
+    return;
   }
-
-  db[u.id].gifts.forEach(g => {
-    const div = document.createElement('div');
-    div.className = 'gift-item';
-    div.innerHTML = `<div class="icon">${g}</div><div class="name">Подарок</div>`;
-    grid.appendChild(div);
-  });
-}
-renderGifts();
-
-function updateBalanceUI() {
-  document.getElementById('headerBalance').innerText = db[u.id].balance;
-  localStorage.setItem('aegos_db', JSON.stringify(db));
-}
-
-function switchTab(screenId, navElement) { 
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); 
-  document.getElementById(screenId).classList.add('active'); 
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); 
-  if (navElement) navElement.classList.add('active'); 
-  document.querySelectorAll('.game-screen').forEach(g => g.classList.remove('active'));
-  tg.HapticFeedback.impactOccurred('light');
-}
-
-function openGame(gameId) { 
-  document.getElementById('game-' + gameId).classList.add('active'); 
-  tg.HapticFeedback.impactOccurred('medium');
-}
-
-function closeGame() { 
-  document.querySelectorAll('.game-screen').forEach(g => g.classList.remove('active')); 
-  tg.HapticFeedback.impactOccurred('light');
-}
-
-function claimBonus() {
-  if (db[u.id].bonusClaimed) { tg.showAlert('Бонус уже получен!'); return; }
-  db[u.id].balance += 10;
-  db[u.id].bonusClaimed = true;
-  updateBalanceUI();
-  tg.HapticFeedback.notificationOccurred('success');
-  tg.showAlert('+10 ₽ зачислено!');
-}
-
-function activatePromo() {
-  const code = document.getElementById('promoInput').value.trim().toUpperCase();
-  if (!code) return;
-  
-  if (code === 'AEGOS100') {
-    if (db[u.id].promoCodes.includes(code)) { tg.showAlert('Вы уже использовали этот код!'); return; }
-    db[u.id].balance += 100;
-    db[u.id].promoCodes.push(code);
-    updateBalanceUI();
-    tg.showAlert('Промокод активирован! +100 ₽');
-  } else if (code === 'START50') {
-    if (db[u.id].promoCodes.includes(code)) { tg.showAlert('Вы уже использовали этот код!'); return; }
-    db[u.id].balance += 50;
-    db[u.id].promoCodes.push(code);
-    updateBalanceUI();
-    tg.showAlert('Промокод активирован! +50 ₽');
-  } else {
-    tg.showAlert('Неверный промокод!');
+  balance-=bet;
+  let win=false,display='',multiplier=0;
+  if(currentGame==='roulette'){
+    const n=Math.floor(Math.random()*37);
+    display='🎡 '+n;
+    win=n===0||n%2===0;
+    multiplier=n===0?5:2;
+  }else if(currentGame==='mines'){
+    win=Math.random()>.35;
+    display=win?'💎':'💣';
+    multiplier=win?1.8:0;
+  }else if(currentGame==='plinko'){
+    multiplier=[0,0.5,1,1.5,2,3][Math.floor(Math.random()*6)];
+    win=multiplier>0;
+    display='🔵';
+  }else if(currentGame==='dice'){
+    const n=Math.floor(Math.random()*6)+1;
+    display='🎲 '+n;
+    win=n>=4;
+    multiplier=win?1.8:0;
+  }else if(currentGame==='slots'){
+    const a=['🍒','🍋','💎','⭐','7️⃣'];
+    const r=()=>a[Math.floor(Math.random()*a.length)];
+    const x=[r(),r(),r()];
+    display=x.join(' ');
+    win=x[0]===x[1]&&x[1]===x[2];
+    multiplier=win?5:0;
+  }else{
+    const side=Math.random()<.5?'Орёл':'Решка';
+    display='🪙 '+side;
+    win=Math.random()<.5;
+    multiplier=win?1.9:0;
   }
-  document.getElementById('promoInput').value = '';
+  const payout=win?Math.floor(bet*multiplier*100)/100:0;
+  balance+=payout;
+  document.getElementById('gameDisplay').textContent=display;
+  document.getElementById('gameResult').textContent=win?'Выигрыш: +'+payout+' ₽':'Не повезло. Попробуй ещё раз!';
+  log(currentGame+': ставка '+bet+' ₽, выплата '+payout+' ₽');
+  document.getElementById('playButton').disabled=true;
+  save();
+  setTimeout(()=>document.getElementById('playButton').disabled=false,700);
 }
-
-function showSBP() { tg.showAlert('СБП: Перевод по номеру +79991234567'); }
-function showCrypto() { tg.showAlert('USDT (TRC20): TXYZ1234567890ABCDEF'); }
-function showStars() {
-  const amount = prompt('Введите сумму в рублях (минимум 50):', '50');
-  if (amount === null) return;
-  const parsedAmount = parseInt(amount);
-  if (isNaN(parsedAmount) || parsedAmount < 50) { tg.showAlert('Минимум 50 рублей!'); return; }
-  db[u.id].balance += parsedAmount; updateBalanceUI();
-  tg.showAlert(`Создан счет на ${parsedAmount} ₽.`);
+function demoDeposit(){
+  const amount=Number(document.getElementById('depositAmount').value);
+  if(!Number.isFinite(amount)||amount<=0||amount>100000)return alert('Некорректная сумма');
+  balance+=amount;log('Демо-пополнение: +'+amount+' ₽');alert('Демо-баланс обновлён');save();
 }
-
-// КЕЙСЫ
-let currentCasePrice = 0;
-function openCase(id, title, price, items) {
-  document.getElementById('caseTitle').innerText = title;
-  currentCasePrice = price;
-  const grid = document.getElementById('insideCaseGrid');
-  grid.innerHTML = '';
-  const names = ['Snoop Dogg', 'Heart', 'Bear', 'Cake', 'Diamond', 'Champagne', 'Ring', 'Rose'];
-  const prices = [5000, 1200, 800, 500, 1500, 300, 2500, 100];
-  items.forEach((icon, i) => {
-    const div = document.createElement('div');
-    div.className = 'inside-item';
-    div.innerHTML = `<div class="icon">${icon}</div><div class="name">${names[i % names.length]}</div><div class="price">₽ ${prices[i % prices.length]}</div>`;
-    grid.appendChild(div);
-  });
-  switchTab('screen-inside-case', document.querySelectorAll('.nav-item')[2]);
+function dailyBonus(){
+  if(localStorage.getItem('aegos_bonus_claimed')===new Date().toDateString())return alert('Бонус уже получен сегодня');
+  balance+=50;
+  localStorage.setItem('aegos_bonus_claimed',new Date().toDateString());
+  log('Ежедневный демо-бонус: +50 ₽');
+  alert('Получено 50 демо-рублей!');
 }
-
-function startCaseOpening() {
-  if (db[u.id].balance < currentCasePrice) { tg.showAlert('Недостаточно средств! Пополните баланс.'); return; }
-  db[u.id].balance -= currentCasePrice; updateBalanceUI();
-  const roll = Math.random();
-  let dropText = '';
-  if (currentCasePrice <= 100) {
-    if (roll < 0.7) { const win = Math.floor(currentCasePrice * 0.5); db[u.id].balance += win; dropText = `Выпал обычный предмет. Возврат: ${win} ₽`; }
-    else { const win = currentCasePrice * 2; db[u.id].balance += win; dropText = `Выпал редкий предмет! Выигрыш: ${win} ₽`; }
-  } else {
-    if (roll < 0.8) { const win = Math.floor(currentCasePrice * 0.3); db[u.id].balance += win; dropText = `Выпал обычный предмет. Возврат: ${win} ₽`; }
-    else { const win = currentCasePrice * 5; db[u.id].balance += win; dropText = `ДЖЕКПОТ! Выигрыш: ${win} ₽`; }
-  }
-  updateBalanceUI();
-  tg.showAlert(dropText);
+function usePromo(){
+  const code=document.getElementById('promo').value.trim().toUpperCase();
+  if(code!=='AEGOS50')return alert('Промокод не найден');
+  if(localStorage.getItem('aegos_promo_used'))return alert('Промокод уже использован');
+  localStorage.setItem('aegos_promo_used','1');
+  balance+=50;log('Промокод AEGOS50: +50 ₽');
+  alert('Промокод активирован!');
 }
-
-// КОЛЕСО
-let wheelSpinning = false;
-function spinWheel() {
-  if (wheelSpinning) return;
-  const bet = parseInt(document.getElementById('displayBetWheel').innerText);
-  if (isNaN(bet) || bet > db[u.id].balance) { tg.showAlert('Неверная ставка'); return; }
-  db[u.id].balance -= bet; updateBalanceUI();
-  wheelSpinning = true;
-  const wheel = document.getElementById('fortuneWheel');
-  const randomDeg = Math.floor(Math.random() * 360);
-  wheel.style.transform = `rotate(${1440 + randomDeg}deg)`;
-  setTimeout(() => {
-    wheelSpinning = false;
-    const normalizedDeg = (360 - (randomDeg % 360)) % 360;
-    let mult = normalizedDeg < 120 ? 5 : (normalizedDeg < 240 ? 2 : 30);
-    if (mult === 30 && bet > 50) mult = 10;
-    const win = bet * mult;
-    db[u.id].balance += win; updateBalanceUI();
-    document.getElementById('resWheel').innerText = `Выигрыш x${mult}! +${win} ₽`;
-    document.getElementById('resWheel').style.color = mult > 2 ? '#10b981' : '#fbbf24';
-    setTimeout(() => { wheel.style.transition = 'none'; wheel.style.transform = `rotate(0deg)`; setTimeout(() => { wheel.style.transition = 'transform 4s cubic-bezier(0.17, 0.67, 0.1, 1)'; }, 50); }, 4000);
-  }, 4200);
+function openCase(cost=0){
+  if(balance<cost)return alert('Недостаточно демо-баланса');
+  balance-=cost;
+  const reward=Math.floor(Math.random()*101);
+  balance+=reward;
+  log('Кейс: стоимость '+cost+' ₽, награда '+reward+' ₽');
+  alert('Выпало: '+reward+' демо-рублей!');
+  save();
 }
-
-// РУЛЕТКА (ИСПРАВЛЕНА)
-let rouletteSpinning = false;
-function spinRoulette() {
-  if (rouletteSpinning) return;
-  const bet = parseInt(document.getElementById('displayBetRoulette').innerText);
-  if (isNaN(bet) || bet > db[u.id].balance) { tg.showAlert('Неверная ставка'); return; }
-  db[u.id].balance -= bet; updateBalanceUI();
-  rouletteSpinning = true;
-  
-  const wheel = document.getElementById('rouletteWheel');
-  const randomDeg = Math.floor(Math.random() * 360);
-  wheel.style.transform = `rotate(${1440 + randomDeg}deg)`;
-  
-  setTimeout(() => {
-    rouletteSpinning = false;
-    const normalizedDeg = (360 - (randomDeg % 360)) % 360;
-    let mult = 0;
-    if (normalizedDeg < 120) mult = 2; // Красное
-    else if (normalizedDeg < 240) mult = 2; // Зеленое
-    else mult = 5; // Синее
-    
-    const win = bet * mult;
-    db[u.id].balance += win; updateBalanceUI();
-    document.getElementById('resRoulette').innerText = `Выигрыш x${mult}! +${win} ₽`;
-    document.getElementById('resRoulette').style.color = '#10b981';
-    
-    setTimeout(() => { wheel.style.transition = 'none'; wheel.style.transform = `rotate(0deg)`; setTimeout(() => { wheel.style.transition = 'transform 4s cubic-bezier(0.17, 0.67, 0.1, 1)'; }, 50); }, 4000);
-  }, 4200);
+function renderHistory(){
+  const el=document.getElementById('historyList');
+  if(!el)return;
+  el.innerHTML=history.length?history.map(x=>'<p>'+escapeHTML(x.message)+'<br><small class="small">'+escapeHTML(x.time)+'</small></p>').join(''):'Операций пока нет.';
 }
-
-// ПЛИНКО
-function playPlinko() {
-  const bet = parseInt(document.getElementById('displayBetPlinko').innerText);
-  if (isNaN(bet) || bet > db[u.id].balance) { tg.showAlert('Неверная ставка'); return; }
-  db[u.id].balance -= bet; updateBalanceUI();
-  const board = document.getElementById('plinkoBoard');
-  board.innerHTML = '';
-  
-  // Генерация колышков
-  for(let r=0; r<6; r++) {
-    for(let c=0; c<=r; c++) {
-      const peg = document.createElement('div');
-      peg.className = 'plinko-peg';
-      peg.style.top = (50 + r * 35) + 'px';
-      peg.style.left = `calc(50% + ${c * 40 - r * 20}px)`;
-      board.appendChild(peg);
-    }
-  }
-  
-  const ball = document.createElement('div');
-  ball.className = 'plinko-ball';
-  ball.style.top = '0px';
-  ball.style.left = '50%';
-  ball.style.transform = 'translateX(-50%)';
-  board.appendChild(ball);
-  
-  let currentRow = 0;
-  let currentPos = 0;
-  
-  const interval = setInterval(() => {
-    if (currentRow < 6) {
-      currentRow++;
-      currentPos += Math.random() < 0.5 ? 1 : -1;
-      ball.style.top = (50 + currentRow * 35) + 'px';
-      ball.style.left = `calc(50% + ${currentPos * 20}px)`;
-      tg.HapticFeedback.impactOccurred('light');
-    } else {
-      clearInterval(interval);
-      const win = Math.random() < 0.5 ? bet * 2 : 0;
-      if (win > 0) { db[u.id].balance += win; updateBalanceUI(); document.getElementById('resPlinko').innerText = `Победа +${win} ₽`; document.getElementById('resPlinko').style.color = '#10b981'; }
-      else { document.getElementById('resPlinko').innerText = `Проигрыш -${bet} ₽`; document.getElementById('resPlinko').style.color = '#ef4444'; }
-      setTimeout(() => board.innerHTML = '', 1000);
-    }
-  }, 200);
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-
-// ОСТАЛЬНЫЕ ИГРЫ (Сокращены для размера, но работают так же)
-let minesActive = false, minesBet = 0, minesMines = [], minesMult = 1;
-function startMines() {
-  if (minesActive) return;
-  const bet = parseInt(document.getElementById('displayBetMines').innerText);
-  if (isNaN(bet) || bet > db[u.id].balance) { tg.showAlert('Неверная ставка'); return; }
-  db[u.id].balance -= bet; updateBalanceUI();
-  minesActive = true; minesBet = bet; minesMult = 1; minesMines = [];
-  document.getElementById('btnStartMines').style.display = 'none'; document.getElementById('btnCashoutMines').style.display = 'block';
-  for (let i = 0; i < 4; i++) { let idx = Math.floor(Math.random() * 25); while(minesMines.includes(idx)) idx = Math.floor(Math.random() * 25); minesMines.push(idx); }
-  const grid = document.getElementById('minesGrid'); grid.innerHTML = '';
-  for (let i = 0; i < 25; i++) {
-    const cell = document.createElement('div'); cell.style.cssText = 'aspect-ratio:1; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:10px; display:flex; justify-content:center; align-items:center; cursor:pointer; font-size:20px;';
-    cell.onclick = () => {
-      if (!minesActive || cell.innerHTML !== '') return;
-      if (minesMines.includes(i)) { cell.innerHTML = '💥'; cell.style.background = '#ef4444'; minesActive = false; document.getElementById('btnStartMines').style.display = 'block'; document.getElementById('btnCashoutMines').style.display = 'none'; document.getElementById('resMines').innerText = `Проигрыш -${minesBet} ₽`; document.getElementById('resMines').style.color = '#ef4444'; }
-      else { cell.innerHTML = '💎'; cell.style.background = '#10b981'; minesMult += 0.2; document.getElementById('resMines').innerText = `Выигрыш: ${Math.floor(minesBet * minesMult)} ₽`; document.getElementById('resMines').style.color = '#10b981'; }
-    };
-    grid.appendChild(cell);
-  }
-}
-function cashoutMines() {
-  if (!minesActive) return;
-  const win = Math.floor(minesBet * minesMult); db[u.id].balance += win; updateBalanceUI(); minesActive = false;
-  document.getElementById('btnStartMines').style.display = 'block'; document.getElementById('btnCashoutMines').style.display = 'none';
-  document.getElementById('resMines').innerText = `Забрано +${win} ₽`; document.getElementById('resMines').style.color = '#10b981';
-}
-
-let cupsActive = false, ballCup = -1;
-function startCups() {
-  if (cupsActive) return;
-  const bet = parseInt(document.getElementById('displayBetCups').innerText);
-  if (isNaN(bet) || bet > db[u.id].balance) { tg.showAlert('Неверная ставка'); return; }
-  db[u.id].balance -= bet; updateBalanceUI(); cupsActive = true; ballCup = Math.floor(Math.random() * 3);
-  const cups = document.getElementById('cupsContainer').children;
-  for (let i=0; i<3; i++) { cups[i].innerText = '🥤'; cups[i].style.pointerEvents = 'none'; }
-  let count = 0;
-  const int = setInterval(() => {
-    const a = Math.floor(Math.random() * 3), b = Math.floor(Math.random() * 3);
-    cups[a].style.transform = 'translateY(-20px)'; cups[b].style.transform = 'translateY(-20px)';
-    setTimeout(() => { cups[a].style.transform = 'none'; cups[b].style.transform = 'none'; }, 150);
-    count++;
-    if (count > 5) { clearInterval(int); for (let i=0; i<3; i++) cups[i].style.pointerEvents = 'auto'; }
-  }, 300);
-}
-function pickCup(index) {
-  if (!cupsActive) return;
-  cupsActive = false;
-  const bet = parseInt(document.getElementById('displayBetCups').innerText);
-  const cups = document.getElementById('cupsContainer').children;
-  if (index === ballCup) { cups[index].innerText = '⚪'; db[u.id].balance += bet * 3; updateBalanceUI(); document.getElementById('resCups').innerText = `Победа! +${bet*3} ₽`; document.getElementById('resCups').style.color = '#10b981'; }
-  else { cups[index].innerText = '❌'; cups[ballCup].innerText = '⚪'; document.getElementById('resCups').innerText = `Проигрыш -${bet} ₽`; document.getElementById('resCups').style.color = '#ef4444'; }
-}
-
-function playDice(choice) {
-  const bet = parseInt(document.getElementById('displayBetDice').innerText);
-  if (isNaN(bet) || bet > db[u.id].balance) { tg.showAlert('Неверная ставка'); return; }
-  db[u.id].balance -= bet; updateBalanceUI();
-  const d1 = Math.floor(Math.random() * 6) + 1; const d2 = Math.floor(Math.random() * 6) + 1; const sum = d1 + d2;
-  setTimeout(() => {
-    const win = (choice === 'less' && sum < 7) || (choice === 'more' && sum > 7);
-    if (win) { db[u.id].balance += bet * 2; updateBalanceUI(); document.getElementById('resDice').innerText = `Выпало ${sum}. Победа +${bet*2} ₽`; document.getElementById('resDice').style.color = '#10b981'; }
-    else { document.getElementById('resDice').innerText = `Выпало ${sum}. Проигрыш -${bet} ₽`; document.getElementById('resDice').style.color = '#ef4444'; }
-  }, 500);
-}
-
-function playSlots() {
-  const bet = parseInt(document.getElementById('displayBetSlots').innerText);
-  if (isNaN(bet) || bet > db[u.id].balance) { tg.showAlert('Неверная ставка'); return; }
-  db[u.id].balance -= bet; updateBalanceUI();
-  const items = ['🍒', '🍋', '⭐', '💎', '7️⃣']; 
-  const slots = document.getElementById('slotsDisplay').children; 
-  let count = 0;
-  const interval = setInterval(() => {
-    for(let i=0; i<3; i++) slots[i].innerText = items[Math.floor(Math.random() * items.length)];
-    count++;
-    if (count > 10) {
-      clearInterval(interval);
-      const f1 = items[Math.floor(Math.random() * items.length)], f2 = items[Math.floor(Math.random() * items.length)], f3 = items[Math.floor(Math.random() * items.length)];
-      slots[0].innerText = f1; slots[1].innerText = f2; slots[2].innerText = f3;
-      if (f1 === f2 && f2 === f3) { db[u.id].balance += bet * 5; updateBalanceUI(); document.getElementById('resSlots').innerText = `ДЖЕКПОТ! +${bet * 5} ₽`; document.getElementById('resSlots').style.color = '#10b981'; }
-      else { document.getElementById('resSlots').innerText = `Проигрыш ${bet} ₽`; document.getElementById('resSlots').style.color = '#ef4444'; }
-    }
-  }, 100);
-}
-
-function playKeno() {
-  const bet = parseInt(document.getElementById('displayBetKeno').innerText);
-  if (isNaN(bet) || bet > db[u.id].balance) { tg.showAlert('Неверная ставка'); return; }
-  db[u.id].balance -= bet; updateBalanceUI();
-  const win = Math.random() < 0.3;
-  setTimeout(() => {
-    if (win) { db[u.id].balance += bet * 3; updateBalanceUI(); document.getElementById('resKeno').innerText = `Победа +${bet*3} ₽`; document.getElementById('resKeno').style.color = '#10b981'; }
-    else { document.getElementById('resKeno').innerText = `Проигрыш -${bet} ₽`; document.getElementById('resKeno').style.color = '#ef4444'; }
-  }, 1000);
-}
-
-function playGuess(num) {
-  const bet = parseInt(document.getElementById('displayBetGuess').innerText);
-  if (isNaN(bet) || bet > db[u.id].balance) { tg.showAlert('Неверная ставка'); return; }
-  db[u.id].balance -= bet; updateBalanceUI();
-  const target = Math.floor(Math.random() * 10) + 1;
-  setTimeout(() => {
-    if (num === target) { db[u.id].balance += bet * 10; updateBalanceUI(); document.getElementById('resGuess').innerText = `Вы угадали ${target}! +${bet*10} ₽`; document.getElementById('resGuess').style.color = '#10b981'; }
-    else { document.getElementById('resGuess').innerText = `Вы не угадали. Было ${target}. -${bet} ₽`; document.getElementById('resGuess').style.color = '#ef4444'; }
-  }, 500);
-}
-
-function playCoin(choice) {
-  const bet = parseInt(document.getElementById('displayBetCoin').innerText);
-  if (isNaN(bet) || bet > db[u.id].balance) { tg.showAlert('Неверная ставка'); return; }
-  db[u.id].balance -= bet; updateBalanceUI();
-  const result = Math.random() < 0.5 ? 'heads' : 'tails';
-  const display = document.getElementById('coinDisplay');
-  display.style.transform = 'rotateY(720deg)'; display.style.transition = 'transform 1s ease-out';
-  setTimeout(() => {
-    display.style.transform = 'rotateY(0deg)'; display.style.transition = 'none';
-    display.innerText = result === 'heads' ? '🦅' : '🪙';
-    if (choice === result) { db[u.id].balance += bet * 2; updateBalanceUI(); document.getElementById('resCoin').innerText = `Победа! +${bet*2} ₽`; document.getElementById('resCoin').style.color = '#10b981'; }
-    else { document.getElementById('resCoin').innerText = `Проигрыш -${bet} ₽`; document.getElementById('resCoin').style.color = '#ef4444'; }
-  }, 1000);
-}
-
-let activeNumpadTarget = null;
-let numpadValue = '';
-
-function openNumpad(targetId) {
-  activeNumpadTarget = targetId;
-  numpadValue = '';
-  document.getElementById('numpadDisplay').innerText = '0';
-  document.getElementById('numpadOverlay').classList.add('active');
-  tg.HapticFeedback.impactOccurred('light');
-}
-
-function closeNumpad(e) {
-  if (e.target.id === 'numpadOverlay') {
-    document.getElementById('numpadOverlay').classList.remove('active');
-  }
-}
-
-function numPress(num) {
-  if (num === 'del') { numpadValue = numpadValue.slice(0, -1); }
-  else { if (numpadValue.length < 5) numpadValue += num; }
-  document.getElementById('numpadDisplay').innerText = numpadValue || '0';
-  tg.HapticFeedback.impactOccurred('light');
-}
-
-function confirmNumpad() {
-  const val = parseInt(numpadValue) || 0;
-  if (activeNumpadTarget === 'deposit') {
-    if (val < 50) { tg.showAlert('Минимум 50 ₽'); return; }
-    db[u.id].balance += val; updateBalanceUI();
-    tg.showAlert(`Пополнено на ${val} ₽`);
-  } else {
-    const displayId = 'display' + activeNumpadTarget.charAt(0).toUpperCase() + activeNumpadTarget.slice(1);
-    const el = document.getElementById(displayId);
-    if (el) el.innerText = val;
-  }
-  document.getElementById('numpadOverlay').classList.remove('active');
-  tg.HapticFeedback.notificationOccurred('success');
-}
-
-window.onload = function() {
-  const kenoGrid = document.getElementById('kenoGrid');
-  for(let i=1; i<=10; i++) {
-    const btn = document.createElement('div');
-    btn.className = 'glass-btn';
-    btn.innerText = i;
-    btn.onclick = () => { 
-      btn.style.background = btn.style.background === 'rgb(139, 92, 246)' ? '' : 'rgb(139, 92, 246)';
-      tg.HapticFeedback.impactOccurred('light');
-    };
-    kenoGrid.appendChild(btn);
-  }
-}
+save();
 </script>
 </body>
 </html>
